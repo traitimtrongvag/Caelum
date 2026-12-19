@@ -12,9 +12,9 @@ LDFLAGS := -m elf_i386 -T kernel/linker.ld --no-dynamic-linker
 BOOT_OBJ := build/boot.o
 KERNEL_OBJ := build/kernel.o
 DRIVER_OBJ := build/driver.o
-RUST_LIB := rust_module/target/i686-toyos/release/librust_module.a
+RUST_LIB := rust_module/target/i686-caelum/release/librust_module.a
 
-all: build/toyos.elf
+all: build/caelum.elf
 
 build/boot.o: boot/boot.asm
 	@mkdir -p build
@@ -29,16 +29,16 @@ build/driver.o: driver/driver.cpp
 	$(CXX) $(CXXFLAGS) -c driver/driver.cpp -o build/driver.o
 
 $(RUST_LIB):
-	cd rust_module && cargo build --release --target i686-toyos
+	cd rust_module && cargo build --release --target i686-caelum
 
-build/toyos.elf: $(BOOT_OBJ) $(KERNEL_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
-	$(LD) $(LDFLAGS) -o build/toyos.elf \
+build/caelum.elf: $(BOOT_OBJ) $(KERNEL_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
+	$(LD) $(LDFLAGS) -o build/caelum.elf \
 		$(BOOT_OBJ) $(KERNEL_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
 
-run: build/toyos.elf
-	qemu-system-i386 -kernel build/toyos.elf -nographic -serial mon:stdio
+run: build/caelum.elf
+	qemu-system-i386 -kernel build/caelum.elf -nographic -serial mon:stdio
 
-termux: build/toyos.elf
+termux: build/caelum.elf
 	@echo "Use: ./run_termux.sh"
 
 clean:

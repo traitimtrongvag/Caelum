@@ -3,7 +3,7 @@ Shell
 
 OVERVIEW
 
-Interactive command-line interface for ToyOS. Accepts keyboard input one
+Interactive command-line interface for Caelum. Accepts keyboard input one
 character at a time, echoes characters to the terminal, and dispatches
 completed lines to built-in command handlers.
 
@@ -48,7 +48,7 @@ shell_handle_input(char c)
 
 PROMPT
 
-  Color: Light green (0x0A) for "toyos> ", white (0x0F) for user input.
+  Color: Light green (0x0A) for "caelum> ", white (0x0F) for user input.
 
 
 COMMAND PARSING
@@ -65,7 +65,7 @@ BUILT-IN COMMANDS
 
   help           List all available commands.
   clear          Re-initialize terminal (clear screen, reset cursor).
-  version        Print "ToyOS v0.1" and language summary.
+  version        Print "Caelum v0.1".
   meminfo        Call rust_print_stats() to display page counts.
   time           Display elapsed time formatted as HH:MM:SS from timer_ticks.
   rtc            Read hardware RTC and print date/time.

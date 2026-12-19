@@ -73,7 +73,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot \
@@ -82,7 +82,7 @@ jobs:
         echo "--- Boot log ---"
         cat /tmp/boot.log
 
-        grep -q "ToyOS" /tmp/boot.log       || (echo "FAIL: banner missing"   && exit 1)
+        grep -q "Caelum" /tmp/boot.log      || (echo "FAIL: banner missing"   && exit 1)
         grep -q "\[INIT\]" /tmp/boot.log    || (echo "FAIL: init messages missing" && exit 1)
         grep -q "\[RUST\]" /tmp/boot.log    || (echo "FAIL: rust init missing" && exit 1)
         grep -q "System ready" /tmp/boot.log || (echo "FAIL: system ready missing" && exit 1)
@@ -127,7 +127,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot 2>&1 | tee /tmp/test_heap.log || true
@@ -139,7 +139,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot 2>&1 | tee /tmp/test_paging.log || true
@@ -151,7 +151,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot 2>&1 | tee /tmp/test_task.log || true
@@ -163,7 +163,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot 2>&1 | tee /tmp/test_syscall.log || true
@@ -175,7 +175,7 @@ jobs:
       timeout-minutes: 2
       run: |
         timeout 30s qemu-system-i386 \
-          -kernel build/toyos.elf \
+          -kernel build/caelum.elf \
           -nographic \
           -serial mon:stdio \
           -no-reboot 2>&1 | tee /tmp/test_vfs.log || true

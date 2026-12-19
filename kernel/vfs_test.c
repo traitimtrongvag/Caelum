@@ -36,7 +36,7 @@ void vfs_demo(void) {
     rust_vfs_init();
 
     const char* filename = "hello.txt";
-    const char* content = "Hello from ToyOS VFS!";
+    const char* content = "Hello from Caelum VFS!";
     char read_buffer[64];
 
     terminal_writestring("[VFS] Creating file: ");

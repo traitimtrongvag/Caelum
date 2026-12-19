@@ -58,6 +58,6 @@ MEMORY STATE AT ENTRY
 DEBUGGING
 
 View boot state with QEMU:
-  qemu-system-i386 -kernel build/toyos.elf -d int,cpu_reset
+  qemu-system-i386 -kernel build/caelum.elf -d int,cpu_reset
 
 Dumps CPU state on faults.

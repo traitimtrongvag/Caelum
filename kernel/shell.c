@@ -12,7 +12,7 @@ static uint32_t cursor_pos = 0;  /* cursor position within buffer (0..buffer_pos
 
 static void shell_prompt(void) {
     terminal_setcolor(0x0A);
-    terminal_writestring("toyos> ");
+    terminal_writestring("caelum> ");
     terminal_setcolor(0x0F);
 }
 
@@ -36,7 +36,7 @@ static void help_cmd(void) {
 }
 
 static void version_cmd(void) {
-    terminal_writestring("ToyOS v0.1\n");
+    terminal_writestring("Caelum v0.1\n");
 }
 
 static void meminfo_cmd(void) {
@@ -243,7 +243,7 @@ static void parse_and_execute(void) {
 
 void shell_init(void) {
     buffer_pos = 0;
-    terminal_writestring("\nWelcome to ToyOS Shell!\n");
+    terminal_writestring("\nWelcome to Caelum Shell!\n");
     terminal_writestring("Type 'help' for available commands.\n\n");
     shell_prompt();
 }

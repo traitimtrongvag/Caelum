@@ -1,4 +1,4 @@
-Build System
+Caelum Build System
 
 
 TOOLCHAIN
@@ -82,5 +82,5 @@ COMMON ISSUES
 DEBUGGING
 
 Check symbols:     nm build/kernel.o
-View sections:     readelf -S build/toyos.elf
-Disassemble:       objdump -d build/toyos.elf
+View sections:     readelf -S build/caelum.elf
+Disassemble:       objdump -d build/caelum.elf

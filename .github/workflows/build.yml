@@ -33,12 +33,12 @@ jobs:
         
     - name: Check build artifacts
       run: |
-        ls -lh build/toyos.elf
-        file build/toyos.elf
+        ls -lh build/caelum.elf
+        file build/caelum.elf
         
     - name: Upload kernel artifact
       uses: actions/upload-artifact@v4
       with:
-        name: toyos-kernel
-        path: build/toyos.elf
+        name: caelum-kernel
+        path: build/caelum.elf
         retention-days: 30

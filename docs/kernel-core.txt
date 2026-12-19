@@ -63,7 +63,7 @@ output is duplicated to COM1. serial_init() must be called before the first
 terminal_writestring() or any output will be lost from the serial log.
 
 Access serial output in QEMU:
-  qemu-system-i386 -kernel build/toyos.elf -serial stdio
+  qemu-system-i386 -kernel build/caelum.elf -serial stdio
 
 
 COLOR SCHEME

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ToyOS ASM C CXX)
+project(Caelum ASM C CXX)
 
 set(CMAKE_C_COMPILER gcc)
 set(CMAKE_CXX_COMPILER g++)
@@ -14,7 +14,7 @@ set(CMAKE_ASM_NASM_FLAGS "-f elf32")
 
 add_custom_command(
     OUTPUT ${CMAKE_BINARY_DIR}/rust_module/librust_module.a
-    COMMAND cargo build --release --target i686-toyos.json
+    COMMAND cargo build --release --target i686-caelum.json
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/rust_module
     COMMENT "Building Rust module"
 )
@@ -23,7 +23,7 @@ add_custom_target(rust_lib ALL
     DEPENDS ${CMAKE_BINARY_DIR}/rust_module/librust_module.a
 )
 
-add_executable(toyos.elf
+add_executable(caelum.elf
     boot/boot.asm
     kernel/kernel.c kernel/string.c kernel/gdt.c kernel/idt.c kernel/pic.c
     kernel/timer.c kernel/paging.c kernel/interrupt_handlers.c kernel/irq.c
@@ -34,21 +34,21 @@ add_executable(toyos.elf
     driver/speaker.c
 )
 
-target_link_libraries(toyos.elf
-    ${CMAKE_SOURCE_DIR}/rust_module/target/i686-toyos/release/librust_module.a
+target_link_libraries(caelum.elf
+    ${CMAKE_SOURCE_DIR}/rust_module/target/i686-caelum/release/librust_module.a
     gcc
 )
 
-set_target_properties(toyos.elf PROPERTIES
+set_target_properties(caelum.elf PROPERTIES
     LINK_FLAGS "-m32 -T ${CMAKE_SOURCE_DIR}/kernel/linker.ld -nostdlib -lgcc"
     LINK_DEPENDS ${CMAKE_SOURCE_DIR}/kernel/linker.ld
 )
 
-add_dependencies(toyos.elf rust_lib)
+add_dependencies(caelum.elf rust_lib)
 
 add_custom_target(run
-    COMMAND qemu-system-i386 -kernel toyos.elf
-    DEPENDS toyos.elf
+    COMMAND qemu-system-i386 -kernel caelum.elf
+    DEPENDS caelum.elf
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    COMMENT "Running ToyOS in QEMU"
+    COMMENT "Running Caelum in QEMU"
 )

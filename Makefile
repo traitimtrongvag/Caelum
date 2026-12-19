@@ -41,11 +41,11 @@ KERNEL_HEADERS = $(wildcard kernel/*.h)
 DRIVER_HEADERS = $(wildcard driver/*.h)
 
 # Default target
-all: build/toyos.elf
+all: build/caelum.elf
 
 # Help target
 help:
-	@echo "ToyOS Build System"
+	@echo "Caelum Build System"
 	@echo "=================="
 	@echo "Targets:"
 	@echo "  all     - Build the kernel (default)"
@@ -90,20 +90,20 @@ $(RUST_LIB): $(wildcard rust_module/src/*.rs) rust_module/Cargo.toml
 	cd rust_module && cargo build --release --target i686-unknown-linux-gnu
 
 # Final kernel binary
-build/toyos.elf: $(BOOT_OBJ) $(KERNEL_OBJ) $(ASM_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
+build/caelum.elf: $(BOOT_OBJ) $(KERNEL_OBJ) $(ASM_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
 	@echo "Linking kernel..."
-	$(LD) $(LDFLAGS) -o build/toyos.elf $(BOOT_OBJ) $(KERNEL_OBJ) $(ASM_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
-	@echo "Build complete: build/toyos.elf"
+	$(LD) $(LDFLAGS) -o build/caelum.elf $(BOOT_OBJ) $(KERNEL_OBJ) $(ASM_OBJ) $(DRIVER_OBJ) $(RUST_LIB)
+	@echo "Build complete: build/caelum.elf"
 
 # Run in QEMU
-run: build/toyos.elf
+run: build/caelum.elf
 	@echo "Starting QEMU..."
-	$(QEMU) -kernel build/toyos.elf -nographic -serial mon:stdio
+	$(QEMU) -kernel build/caelum.elf -nographic -serial mon:stdio
 
 # Debug in QEMU with gdb support
-debug: build/toyos.elf
+debug: build/caelum.elf
 	@echo "Starting QEMU with GDB support..."
-	$(QEMU) -kernel build/toyos.elf -nographic -serial mon:stdio -s -S
+	$(QEMU) -kernel build/caelum.elf -nographic -serial mon:stdio -s -S
 
 # Clean build artifacts
 clean:

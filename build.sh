@@ -2,7 +2,7 @@
 
 set -e
 
-echo "Building ToyOS..."
+echo "Building Caelum..."
 
 mkdir -p build
 
@@ -70,16 +70,16 @@ OBJS="build/boot.o \
     build/driver.o build/logger.o build/keyboard.o build/rtc.o build/speaker.o"
 
 if [ -n "$GCC_LIB_PATH" ] && [ -f "$GCC_LIB_PATH/libgcc.a" ]; then
-    ld -m elf_i386 -T kernel/linker.ld -o build/toyos.elf \
+    ld -m elf_i386 -T kernel/linker.ld -o build/caelum.elf \
         $OBJS \
         rust_module/target/i686-unknown-linux-gnu/release/librust_module.a \
         -L"$GCC_LIB_PATH" -lgcc
 else
-    ld -m elf_i386 -T kernel/linker.ld -o build/toyos.elf \
+    ld -m elf_i386 -T kernel/linker.ld -o build/caelum.elf \
         $OBJS \
         rust_module/target/i686-unknown-linux-gnu/release/librust_module.a
 fi
 
-echo "Build complete: build/toyos.elf"
+echo "Build complete: build/caelum.elf"
 echo ""
-echo "Run with: qemu-system-i386 -kernel build/toyos.elf"
+echo "Run with: qemu-system-i386 -kernel build/caelum.elf"

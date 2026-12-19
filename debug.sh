@@ -1,14 +1,14 @@
 #!/bin/bash
 
-if [ ! -f build/toyos.elf ]; then
-    echo "Error: build/toyos.elf not found"
+if [ ! -f build/caelum.elf ]; then
+    echo "Error: build/caelum.elf not found"
     exit 1
 fi
 
-echo "Starting ToyOS in debug mode..."
+echo "Starting Caelum in debug mode..."
 
 qemu-system-i386 \
-    -kernel build/toyos.elf \
+    -kernel build/caelum.elf \
     -serial stdio \
     -d int,cpu_reset \
     -no-reboot \

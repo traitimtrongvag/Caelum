@@ -1,30 +1,26 @@
-# ToyOS
+# Caelum
 
-[![Build Status](https://github.com/traitimtrongvag/ToyOS/actions/workflows/build.yml/badge.svg)](https://github.com/traitimtrongvag/ToyOS/actions/workflows/build.yml) [![Test Status](https://github.com/traitimtrongvag/ToyOS/actions/workflows/test.yml/badge.svg)](https://github.com/traitimtrongvag/ToyOS/actions/workflows/test.yml)
+[![Build Status](https://github.com/traitimtrongvag/Caelum/actions/workflows/build.yml/badge.svg)](https://github.com/traitimtrongvag/Caelum/actions/workflows/build.yml) [![Test Status](https://github.com/traitimtrongvag/Caelum/actions/workflows/test.yml/badge.svg)](https://github.com/traitimtrongvag/Caelum/actions/workflows/test.yml)
 
-A minimal operating system kernel demonstrating multi-language systems programming.
+Caelum is an experimental educational kernel project focused on low-level programming and kernel development. It is an early-stage learning project, not a complete or production-ready operating system.
 
-## Features
+## Current Experiments
 
-- Multi-language integration: Assembly, C, Rust, and C++
-- Protected mode with GDT and IDT
-- Interrupt handling: Full ISR and IRQ support with PIC remapping
-- Memory management: Rust page allocator, kernel heap, virtual memory
-- Device drivers: Keyboard, timer, VGA terminal, serial port
-- Interactive shell: CLI with built-in commands
-- Task management: Basic multitasking with context switching
-- Power management: ACPI shutdown and reboot
-- VGA cursor control
+- A 32-bit x86 kernel using Assembly, C, Rust, and C++
+- Early boot, descriptor tables, interrupt handling, and PIC remapping
+- Experimental memory-management components, including paging and allocators
+- Basic keyboard, timer, VGA terminal, and serial support
+- A small interactive shell and introductory task-management code
+- Basic power-management experiments
 
 ## Architecture
 
-The kernel consists of four language layers working together:
+The kernel combines several languages:
 
-- Assembly: Multiboot bootloader and hardware initialization
-- C: Core kernel functionality
-- C++: VGA hardware driver, RTC, logger  
-- Rust: Memory management with page frame allocator
-- C++: Device driver layer with OOP abstractions
+- Assembly: boot and low-level hardware routines
+- C: kernel core
+- C++: selected drivers and logging
+- Rust: memory-management components
 
 ## Building
 
@@ -78,7 +74,7 @@ See the `docs/` directory for detailed technical information:
 
 ## Learning Objectives
 
-This project demonstrates:
+The project is intended to support learning about:
 
 - x86 protected mode programming
 - Cross-language linking and FFI
@@ -88,7 +84,7 @@ This project demonstrates:
 
 ## License
 
-Educational use. Modify freely for learning purposes.
+See `LICENSE`. Caelum is provided as an educational and experimental project.
 
 ## Resources
 

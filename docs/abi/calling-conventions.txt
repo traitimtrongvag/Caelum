@@ -97,7 +97,7 @@ Check symbols:
   nm build/kernel.o
 
 Check undefined:
-  nm -u build/toyos.elf
+  nm -u build/caelum.elf
 
 Disassemble:
-  objdump -d build/toyos.elf
+  objdump -d build/caelum.elf

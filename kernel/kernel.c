@@ -191,8 +191,8 @@ void kernel_main(uint32_t magic, void* multiboot_info) {
     serial_init();
     
     terminal_setcolor(vga_entry_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK));
-    terminal_writestring("ToyOS v0.1 - Multi-Language Kernel\n");
-    terminal_writestring("----------------------------------\n\n");
+    terminal_writestring("Caelum v0.1 - Experimental Kernel\n");
+    terminal_writestring("---------------------------------\n\n");
     
     terminal_setcolor(vga_entry_color(VGA_COLOR_LIGHT_GREEN, VGA_COLOR_BLACK));
     terminal_writestring("[INIT] Setting up GDT...\n");
