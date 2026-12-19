@@ -177,6 +177,16 @@ class RunnerRegressionTests(unittest.TestCase):
         self.assert_process_stopped(child_pid)
         self.assertIn("CAELUM|BOOT|START", (self.project / "build/diagnostics.log").read_text())
 
+    def test_rejects_non_finite_timeout_values(self):
+        for timeout in ("nan", "inf", "-inf"):
+            with self.subTest(timeout=timeout):
+                runner = self.start_runner("hang", timeout=timeout)
+                stdout, stderr = runner.communicate(timeout=3)
+                self.assertEqual(runner.returncode, 3, stderr)
+                self.assertIn("must be a finite positive number", stderr)
+                self.assertEqual(stdout, "")
+                self.assertFalse(self.pidfile.exists())
+
     def test_sigint_stops_and_reaps_qemu_process_group(self):
         runner = self.start_runner("hang")
         child_pid = self.wait_for_pidfile()

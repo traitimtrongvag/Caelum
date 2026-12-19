@@ -51,10 +51,37 @@ int gdt_is_active(void) {
     return active.base == (uint32_t)&gdt && active.limit == gdtp.limit;
 }
 
+static uint32_t gdt_entry_base(const struct gdt_entry *entry) {
+    return ((uint32_t)entry->base_high << 24)
+        | ((uint32_t)entry->base_middle << 16)
+        | entry->base_low;
+}
+
+static uint32_t gdt_entry_effective_limit(const struct gdt_entry *entry) {
+    uint32_t limit = ((uint32_t)(entry->granularity & 0x0FU) << 16)
+        | entry->limit_low;
+    if ((entry->granularity & 0x80U) != 0) {
+        limit = (limit << 12) | 0xFFFU;
+    }
+    return limit;
+}
+
+static int gdt_entry_is_flat_32bit(const struct gdt_entry *entry, uint8_t access) {
+    /* The processor may set the accessed bit when loading a selector. */
+    return gdt_entry_base(entry) == 0
+        && gdt_entry_effective_limit(entry) == UINT32_MAX
+        && (entry->access & 0xFEU) == access
+        && (entry->granularity & 0xF0U) == GDT_GRANULARITY_4K;
+}
+
 int gdt_descriptors_valid(void) {
-    return (gdt[1].access & 0x9AU) == 0x9AU
-        && (gdt[2].access & 0x92U) == 0x92U
-        && (gdt[3].access & 0xFAU) == 0xFAU
-        && (gdt[4].access & 0xF2U) == 0xF2U;
+    return gdt_entry_base(&gdt[0]) == 0
+        && gdt[0].limit_low == 0
+        && gdt[0].access == 0
+        && gdt[0].granularity == 0
+        && gdt_entry_is_flat_32bit(&gdt[1], 0x9AU)
+        && gdt_entry_is_flat_32bit(&gdt[2], 0x92U)
+        && gdt_entry_is_flat_32bit(&gdt[3], 0xFAU)
+        && gdt_entry_is_flat_32bit(&gdt[4], 0xF2U);
 }
 

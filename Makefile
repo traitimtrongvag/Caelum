@@ -14,6 +14,7 @@ test: build runner-tests diagnostics
 
 runner-tests:
 	bash ./tests/diagnostics-status.sh
+	bash ./tests/gdt-validation.sh
 	python3 ./tests/runner-regression.py
 
 diagnostics: build

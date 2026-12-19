@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import math
 import os
 import selectors
 import shutil
@@ -28,8 +29,8 @@ def positive_seconds(name, default):
         seconds = float(value)
     except ValueError as error:
         raise ValueError(f"{name} must be a positive number") from error
-    if seconds <= 0:
-        raise ValueError(f"{name} must be a positive number")
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError(f"{name} must be a finite positive number")
     return seconds
 
 

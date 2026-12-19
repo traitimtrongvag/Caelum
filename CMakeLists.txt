@@ -11,6 +11,7 @@ add_custom_target(kernel
 
 add_custom_target(runner-tests
     COMMAND bash "${CMAKE_SOURCE_DIR}/tests/diagnostics-status.sh"
+    COMMAND bash "${CMAKE_SOURCE_DIR}/tests/gdt-validation.sh"
     COMMAND python3 "${CMAKE_SOURCE_DIR}/tests/runner-regression.py"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     USES_TERMINAL
