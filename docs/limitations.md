@@ -1,28 +1,42 @@
-# Scope and Limitations
+# What Caelum does not claim
 
-The v0.1.0 target is a Multiboot v1, 32-bit x86 kernel run on QEMU's PC
-machine with 64 MiB of RAM. The generic profile targets i586; the i3-4005U
-profile targets i686 plus verified SSE features. Only the diagnostic boot
-path is part of the release workflow.
+Caelum's boundary is intentionally small: it is a 32-bit x86 diagnostic
+kernel, not a general-purpose OS waiting for a nicer README. Its supported
+workflow boots the Multiboot v1 image in QEMU's PC machine with 64 MiB of
+memory. Validation so far is QEMU TCG; there is no bare-metal or physical
+hardware result to report.
 
-The test suite verifies initialization state and explicit behavior listed in
-diagnostics.md. It does not exercise hardware IRQ delivery, context switching,
-user mode, system calls, device drivers, or physical hardware. The former
-task/scheduler implementation did not provide a reliable runnable context
-switch path and was removed rather than reported as passing.
+## Hardware and CPU state
 
-The `generic` build uses an i586 Rust target without SSE code generation.
-The `i3-4005u` profile requires CPUID-reported FPU, CX8, CMOV, FXSR, and SSE
-through SSE4.2, enables CR0/CR4 SSE support before calling Rust, and explicitly
-disables AVX and AVX-dependent code generation. The kernel currently has no
-FPU/SSE context switching: interrupts remain disabled during diagnostics.
-Future interrupt handlers or task switches must preserve x87/MMX/SSE state
-(for example with FXSAVE/FXRSTOR) before using it. AVX remains
-unsupported until XSAVE/OSXSAVE state management and per-task extended-state
-preservation are implemented.
+The runtime checks and instruction probes cover the required CPUID features
+and the FPU/SSE setup used by the selected profile. They do not prove that
+every processor matching a profile behaves identically. AVX stays disabled:
+the kernel does not manage XSAVE/OSXSAVE state.
 
-Memory is fixed-layout: the heap and page allocator use hard-coded ranges,
-and no Multiboot memory map is consumed. The Rust VFS is in-memory and has no
-disk or persistence support. Build support is Linux-hosted GCC/G++/NASM/Rust
-nightly; the former Termux target was removed because it did not build the
-same kernel configuration.
+The diagnostic run keeps interrupts disabled. There is no x87/SSE state
+preservation across interrupt handlers or context switches, so enabling
+interrupt delivery or task switching would require new state-management work
+before those paths could safely use floating-point or vector instructions.
+The installed exception and IRQ gates are not evidence that interrupt
+delivery, recovery, PIC EOI handling, or device drivers have been tested.
+
+## Memory and services
+
+Memory ranges are fixed in the kernel. Paging identity maps the first 32 MiB;
+the heap and Rust page pool have hard-coded locations; and the Multiboot
+memory map is ignored. A machine with a different layout is not discovered or
+validated automatically.
+
+The Rust VFS is an in-memory test fixture with fixed capacities. It has no
+block-device backend or persistence. Caelum does not currently implement a
+scheduler, context switching, user processes, system calls, networking, or a
+complete driver ecosystem.
+
+## Failure reporting
+
+Most initialization failures, test failures, exceptions, and unexpected IRQs
+produce structured serial records and a distinct result. A Rust panic is an
+exception to that rule: the current panic handler spins without printing a
+panic record, so the QEMU runner eventually reports a timeout. The
+[diagnostics reference](diagnostics.md) describes the records and the
+[boot-flow page](boot-process.md) describes where initialization checks run.

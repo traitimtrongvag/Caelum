@@ -1,8 +1,0 @@
-Caelum v0.1.0 Documentation
-
-diagnostics.md     Boot stages, test identifiers, serial format, and exit status
-limitations.md     Tested scope and known exclusions
-abi/calling-conventions.txt
-                   i686 System V ABI notes
-abi/type-compatibility.txt
-                   C/Rust FFI type notes
