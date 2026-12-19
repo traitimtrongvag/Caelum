@@ -1,85 +1,120 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-echo "Building Caelum..."
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
+PROFILE="${1:-generic}"
+case "$PROFILE" in
+    generic)
+        RUST_TARGET="i586-unknown-linux-gnu"
+        RUST_CPU="i586"
+        RUST_FEATURES="-sse,-sse2,-fxsr,-avx,-avx2"
+        C_ARCH="-march=i586"
+        REQUIRE_I3_FEATURES=0
+        ;;
+    i3-4005u)
+        RUST_TARGET="i686-unknown-linux-gnu"
+        RUST_CPU="i686"
+        RUST_FEATURES="+sse,+sse2,+sse3,+ssse3,+sse4.1,+sse4.2,-avx,-avx2,-fma,-f16c,-xsave,-xsaveopt"
+        C_ARCH="-march=i586"
+        REQUIRE_I3_FEATURES=1
+        ;;
+    *)
+        printf 'BUILD|ERROR|invalid_profile|%s\n' "$PROFILE" >&2
+        printf 'Usage: bash build.sh [generic|i3-4005u]\n' >&2
+        exit 2
+        ;;
+esac
+
+for tool in cargo rustup gcc g++ ld nasm; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        printf 'BUILD|ERROR|missing_tool|%s\n' "$tool" >&2
+        exit 2
+    fi
+done
+
+if ! rustup target list --installed --toolchain nightly | grep -qx "$RUST_TARGET"; then
+    printf 'BUILD|ERROR|missing_rust_target|%s\n' "$RUST_TARGET" >&2
+    printf 'Install it with: rustup target add --toolchain nightly %s\n' "$RUST_TARGET" >&2
+    exit 2
+fi
 
 mkdir -p build
 
-echo "[1/4] Building Rust module..."
-cd rust_module
-cargo build --release --target i686-unknown-linux-gnu
-cd ..
+(
+    cd rust_module
+    RUSTFLAGS="-C target-cpu=$RUST_CPU -C target-feature=$RUST_FEATURES" \
+        cargo +nightly build --release --target "$RUST_TARGET"
+)
 
-echo "[2/4] Assembling bootloader..."
-nasm -f elf32 boot/boot.asm -o build/boot.o
-nasm -f elf32 kernel/gdt_flush.asm -o build/gdt_flush.o
-nasm -f elf32 kernel/idt_load.asm -o build/idt_load.o
-nasm -f elf32 kernel/interrupt.asm -o build/interrupt.o
-nasm -f elf32 kernel/asm_utils.asm -o build/asm_utils.o
-nasm -f elf32 kernel/paging_asm.asm -o build/paging_asm.o
-nasm -f elf32 kernel/syscall.asm    -o build/syscall_asm.o
+ASSEMBLY_SOURCES=(
+    boot/boot.asm
+    kernel/gdt_flush.asm
+    kernel/idt_load.asm
+    kernel/interrupt.asm
+    kernel/paging_asm.asm
+    kernel/cpu_tests.asm
+)
+ASSEMBLY_OBJECTS=()
+for source in "${ASSEMBLY_SOURCES[@]}"; do
+    object="build/$(basename "${source%.asm}").o"
+    nasm -f elf32 "$source" -o "$object"
+    ASSEMBLY_OBJECTS+=("$object")
+done
 
-CFLAGS="-m32 -ffreestanding -nostdlib -fno-pie -fno-stack-protector -Wall -Wextra -O2"
+CFLAGS=(
+    -m32 "$C_ARCH" -mno-sse -mno-sse2 -mno-avx -mno-mmx
+    -ffreestanding -nostdlib -fno-pie -fno-stack-protector
+    -fno-builtin -Wall -Wextra -O2 -Ikernel
+)
+KERNEL_SOURCES=(
+    kernel/kernel.c
+    kernel/cpu.c
+    kernel/cpu_test.c
+    kernel/diagnostics.c
+    kernel/arch_tests.c
+    kernel/heap_test.c
+    kernel/paging_test.c
+    kernel/memory_test.c
+    kernel/vfs_test.c
+    kernel/memory_funcs.c
+    kernel/string.c
+    kernel/gdt.c
+    kernel/idt.c
+    kernel/pic.c
+    kernel/serial.c
+    kernel/paging.c
+    kernel/interrupt_handlers.c
+    kernel/irq.c
+    kernel/heap.c
+)
+KERNEL_OBJECTS=()
+for source in "${KERNEL_SOURCES[@]}"; do
+    object="build/$(basename "${source%.c}").o"
+    gcc "${CFLAGS[@]}" -DCAELUM_REQUIRE_I3_FEATURES="$REQUIRE_I3_FEATURES" \
+        -c "$source" -o "$object"
+    KERNEL_OBJECTS+=("$object")
+done
 
-echo "[3/4] Compiling kernel..."
-gcc $CFLAGS -c kernel/kernel.c        -o build/kernel.o
-gcc $CFLAGS -c kernel/memory_funcs.c  -o build/memory_funcs.o
-gcc $CFLAGS -c kernel/string.c        -o build/string.o
-gcc $CFLAGS -c kernel/gdt.c           -o build/gdt.o
-gcc $CFLAGS -c kernel/idt.c           -o build/idt.o
-gcc $CFLAGS -c kernel/pic.c           -o build/pic.o
-gcc $CFLAGS -c kernel/timer.c         -o build/timer.o
-gcc $CFLAGS -c kernel/serial.c        -o build/serial.o
-gcc $CFLAGS -c kernel/paging.c        -o build/paging.o
-gcc $CFLAGS -c kernel/interrupt_handlers.c -o build/interrupt_handlers.o
-gcc $CFLAGS -c kernel/irq.c           -o build/irq.o
-gcc $CFLAGS -c kernel/shell.c         -o build/shell.o
-gcc $CFLAGS -c kernel/task.c          -o build/task.o
-gcc $CFLAGS -c kernel/heap.c          -o build/heap.o
-gcc $CFLAGS -c kernel/power.c         -o build/power.o
-gcc $CFLAGS -c kernel/cursor.c        -o build/cursor.o
-gcc $CFLAGS -c kernel/syscall.c       -o build/syscall.o
-gcc $CFLAGS -c kernel/heap_test.c     -o build/heap_test.o
-gcc $CFLAGS -c kernel/paging_test.c   -o build/paging_test.o
-gcc $CFLAGS -c kernel/task_test.c     -o build/task_test.o
-gcc $CFLAGS -c kernel/vfs_test.c      -o build/vfs_test.o
-gcc $CFLAGS -c kernel/syscall_test.c  -o build/syscall_test.o
+CXXFLAGS=(
+    -m32 "$C_ARCH" -mno-sse -mno-sse2 -mno-avx -mno-mmx
+    -ffreestanding -nostdlib -fno-pie -fno-stack-protector
+    -fno-exceptions -fno-rtti -fno-builtin -Wall -Wextra -O2
+)
+g++ "${CXXFLAGS[@]}" -c kernel/diag_abi.cpp -o build/diag_abi.o
 
-echo "[4/4] Compiling C++ driver..."
-CXXFLAGS="-m32 -ffreestanding -nostdlib -fno-pie -fno-stack-protector -fno-exceptions -fno-rtti -Wall -Wextra -O2"
-g++ $CXXFLAGS -c driver/driver.cpp    -o build/driver.o
-g++ $CXXFLAGS -c driver/logger.cpp    -o build/logger.o
-gcc $CFLAGS   -c driver/keyboard.c  -I kernel/ -o build/keyboard.o
-gcc $CFLAGS   -c driver/rtc.c       -I kernel/ -o build/rtc.o
-gcc $CFLAGS   -c driver/speaker.c   -I kernel/ -o build/speaker.o
-
-echo "Linking..."
-GCC_LIB_PATH=$(dirname $(gcc -m32 -print-libgcc-file-name) 2>/dev/null || echo "")
-
-OBJS="build/boot.o \
-    build/gdt_flush.o build/idt_load.o build/interrupt.o \
-    build/asm_utils.o build/paging_asm.o build/syscall_asm.o \
-    build/kernel.o build/memory_funcs.o build/string.o \
-    build/gdt.o build/idt.o build/pic.o build/timer.o \
-    build/serial.o build/paging.o build/interrupt_handlers.o \
-    build/irq.o build/shell.o build/task.o build/heap.o \
-    build/power.o build/cursor.o \
-    build/syscall.o build/heap_test.o build/paging_test.o build/task_test.o \
-    build/vfs_test.o build/syscall_test.o \
-    build/driver.o build/logger.o build/keyboard.o build/rtc.o build/speaker.o"
-
-if [ -n "$GCC_LIB_PATH" ] && [ -f "$GCC_LIB_PATH/libgcc.a" ]; then
-    ld -m elf_i386 -T kernel/linker.ld -o build/caelum.elf \
-        $OBJS \
-        rust_module/target/i686-unknown-linux-gnu/release/librust_module.a \
-        -L"$GCC_LIB_PATH" -lgcc
-else
-    ld -m elf_i386 -T kernel/linker.ld -o build/caelum.elf \
-        $OBJS \
-        rust_module/target/i686-unknown-linux-gnu/release/librust_module.a
+RUST_LIB="rust_module/target/$RUST_TARGET/release/librust_module.a"
+LIBGCC="$(gcc -m32 -print-libgcc-file-name)"
+if [[ ! -f "$LIBGCC" ]]; then
+    printf 'BUILD|ERROR|missing_32bit_libgcc|%s\n' "$LIBGCC" >&2
+    exit 2
 fi
 
-echo "Build complete: build/caelum.elf"
-echo ""
-echo "Run with: qemu-system-i386 -kernel build/caelum.elf"
+ld -m elf_i386 -T kernel/linker.ld -o build/caelum.elf \
+    "${ASSEMBLY_OBJECTS[@]}" "${KERNEL_OBJECTS[@]}" \
+    build/diag_abi.o "$RUST_LIB" "$LIBGCC"
+
+printf '%s\n' "$PROFILE" > build/profile
+printf 'BUILD|PASS|build/caelum.elf|profile=%s\n' "$PROFILE"

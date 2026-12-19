@@ -21,5 +21,7 @@ struct idt_ptr {
 void idt_init(void);
 void idt_install(void);
 void idt_set_gate(uint8_t num, uint32_t base, uint16_t selector, uint8_t flags);
+int idt_is_active(void);
+int idt_gate_present(uint16_t num);
 
 #endif

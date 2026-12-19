@@ -3,7 +3,7 @@ Calling Conventions
 
 TARGET ABI
 
-Target: i686-unknown-linux-gnu
+Targets: i586-unknown-linux-gnu (generic), i686-unknown-linux-gnu (i3-4005u)
 Convention: System V i386 (cdecl)
 
 

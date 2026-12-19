@@ -45,3 +45,16 @@ void gdt_install(void) {
     gdt_init();
 }
 
+int gdt_is_active(void) {
+    struct gdt_ptr active;
+    __asm__ volatile("sgdt %0" : "=m"(active));
+    return active.base == (uint32_t)&gdt && active.limit == gdtp.limit;
+}
+
+int gdt_descriptors_valid(void) {
+    return (gdt[1].access & 0x9AU) == 0x9AU
+        && (gdt[2].access & 0x92U) == 0x92U
+        && (gdt[3].access & 0xFAU) == 0xFAU
+        && (gdt[4].access & 0xF2U) == 0xF2U;
+}
+

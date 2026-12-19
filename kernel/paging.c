@@ -48,30 +48,58 @@ void paging_init(void) {
     paging_enable(kernel_directory.physical_addr);
 }
 
-void paging_map_page(uint32_t vaddr, uint32_t paddr, uint32_t flags) {
+int paging_is_active(void) {
+    uint32_t cr0;
+    uint32_t cr3;
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
+    return current_directory == &kernel_directory
+        && (cr0 & 0x80000000U) != 0
+        && (cr3 & PAGE_ADDR_MASK) == (kernel_directory.physical_addr & PAGE_ADDR_MASK);
+}
+
+static void invalidate_page(uint32_t vaddr) {
+    __asm__ volatile("invlpg (%0)" : : "r"(vaddr) : "memory");
+}
+
+int paging_map_page(uint32_t vaddr, uint32_t paddr, uint32_t flags) {
+    if (current_directory == NULL
+        || (vaddr & PAGE_OFFSET_MASK) != 0
+        || (paddr & PAGE_OFFSET_MASK) != 0
+        || (flags & ~(PAGE_PRESENT | PAGE_WRITE | PAGE_USER)) != 0) {
+        return -1;
+    }
+
     uint32_t pd_idx = vaddr_to_pd_index(vaddr);
     uint32_t pt_idx = vaddr_to_pt_index(vaddr);
 
     if (current_directory->tables[pd_idx] == NULL)
-        return;
+        return -1;
 
     page_entry_t *entry = &current_directory->tables[pd_idx]->entries[pt_idx];
     entry->present = (flags & PAGE_PRESENT) ? 1 : 0;
     entry->rw      = (flags & PAGE_WRITE)   ? 1 : 0;
     entry->user    = (flags & PAGE_USER)    ? 1 : 0;
     entry->frame   = paddr >> PAGE_TABLE_SHIFT;
+    invalidate_page(vaddr);
+    return 0;
 }
 
-void paging_unmap_page(uint32_t vaddr) {
+int paging_unmap_page(uint32_t vaddr) {
+    if (current_directory == NULL || (vaddr & PAGE_OFFSET_MASK) != 0)
+        return -1;
+
     uint32_t pd_idx = vaddr_to_pd_index(vaddr);
     uint32_t pt_idx = vaddr_to_pt_index(vaddr);
 
     if (current_directory->tables[pd_idx] == NULL)
-        return;
+        return -1;
 
     page_entry_t *entry = &current_directory->tables[pd_idx]->entries[pt_idx];
     entry->present = 0;
     entry->frame   = 0;
+    invalidate_page(vaddr);
+    return 0;
 }
 
 uint32_t paging_get_physical_address(uint32_t vaddr) {

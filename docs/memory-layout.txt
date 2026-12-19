@@ -1,65 +1,14 @@
-Memory Layout
+Memory Layout Used by Diagnostics
 
+The linker loads the kernel at physical 0x00100000. paging.c identity maps
+the first 32 MiB to cover the kernel, static page tables, heap, and Rust page
+pool.
 
-PHYSICAL ADDRESS SPACE
+Fixed regions:
+  Kernel heap:       0x00600000-0x006FFFFF
+  Rust page pool:    0x00800000-0x00BFFFFF
+  Page size:         4096 bytes
 
-0x00000000 - 0x000FFFFF    Low memory (1MB)
-  0x00000 - 0x003FF        Real mode IVT
-  0x00400 - 0x004FF        BIOS data
-  0x00500 - 0x7BFFF        Free conventional memory
-  0x7C00  - 0x7DFF        Bootloader
-  0xA0000 - 0xBFFFF        VGA memory
-  0xB8000                  VGA text buffer (80x25)
-  0xC0000 - 0xFFFFF        ROM
-
-0x00100000+                Kernel (starts at 1MB)
-
-
-KERNEL SECTIONS
-
-Defined in kernel/linker.ld:
-
-.multiboot    ALIGN(4K)    Multiboot header
-.text         ALIGN(4K)    Code
-.rodata       ALIGN(4K)    Read-only data
-.data         ALIGN(4K)    Initialized data
-.bss          ALIGN(4K)    Uninitialized data + stack
-
-
-VGA TEXT BUFFER
-
-Physical address: 0xB8000
-Size: 4000 bytes (80 * 25 * 2)
-
-Each character cell:
-  Byte 0: ASCII character
-  Byte 1: Attribute
-    Bits 0-3: Foreground color
-    Bits 4-6: Background color
-    Bit 7: Blink
-
-
-PAGE FRAME ALLOCATOR
-
-Rust memory manager controls:
-  Total frames: 1024
-  Frame size: 4KB
-  Managed memory: 4MB
-
-Allocation range: 0x800000 - 0xC00000
-
-The allocator starts at 0x800000 (8MB) to stay clear of the kernel image.
-The kernel loads at 1MB; static BSS including 4MB of identity-mapped page
-tables extends to approximately 5MB. Starting allocations below 8MB caused
-the allocator to overwrite kernel text/data, triggering an Invalid Opcode
-panic when paging was enabled.
-
-Bump allocator with a fixed-size free-list for recycled pages.
-
-
-LIMITATIONS
-
-- Identity mapping by default
-- 4MB allocation limit
-- No memory protection without paging enabled
-- No fragmentation handling in allocator
+QEMU runs with 64 MiB so the Rust page pool and the paging test's 16 MiB
+physical test page are backed by RAM. The kernel does not parse the Multiboot
+memory map; other RAM layouts are not supported or validated.

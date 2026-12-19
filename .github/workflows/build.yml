@@ -1,15 +1,13 @@
 name: Build
 
-on:
-  push:
-    branches: [ main, master, develop ]
-  pull_request:
-    branches: [ main, master, develop ]
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        profile: [generic, i3-4005u]
     
     steps:
     - name: Checkout code
@@ -18,18 +16,16 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y nasm gcc g++ gcc-multilib g++-multilib qemu-system-x86 binutils make
+        sudo apt-get install -y nasm gcc g++ gcc-multilib g++-multilib binutils
         
     - name: Setup Rust
       uses: dtolnay/rust-toolchain@master
       with:
         toolchain: nightly
-        targets: i686-unknown-linux-gnu
+        targets: i586-unknown-linux-gnu,i686-unknown-linux-gnu
         
     - name: Build kernel
-      run: |
-        chmod +x build.sh
-        ./build.sh
+      run: bash ./build.sh "${{ matrix.profile }}"
         
     - name: Check build artifacts
       run: |
@@ -39,6 +35,6 @@ jobs:
     - name: Upload kernel artifact
       uses: actions/upload-artifact@v4
       with:
-        name: caelum-kernel
+        name: caelum-kernel-${{ matrix.profile }}
         path: build/caelum.elf
         retention-days: 30

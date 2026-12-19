@@ -18,9 +18,10 @@
 #define SERIAL_BAUD_DIVISOR     3
 
 #define SERIAL_STATUS_TX_EMPTY  0x20
+#define SERIAL_STATUS_TX_IDLE   0x40
 #define SERIAL_STATUS_RX_READY  0x01
 
-void serial_init(void) {
+int serial_init(void) {
     outb(SERIAL_COM1 + SERIAL_REG_INT_ENABLE, 0x00);
     outb(SERIAL_COM1 + SERIAL_REG_LINE_CTRL,  SERIAL_LINE_CTRL_DLAB);
     outb(SERIAL_COM1 + SERIAL_REG_DIVISOR_LO, SERIAL_BAUD_DIVISOR);
@@ -28,6 +29,8 @@ void serial_init(void) {
     outb(SERIAL_COM1 + SERIAL_REG_LINE_CTRL,  SERIAL_LINE_CTRL_8N1);
     outb(SERIAL_COM1 + SERIAL_REG_FIFO_CTRL,  SERIAL_FIFO_ENABLE);
     outb(SERIAL_COM1 + SERIAL_REG_MODEM_CTRL, SERIAL_MODEM_READY);
+    return inb(SERIAL_COM1 + SERIAL_REG_LINE_CTRL) == SERIAL_LINE_CTRL_8N1
+        && inb(SERIAL_COM1 + SERIAL_REG_MODEM_CTRL) == SERIAL_MODEM_READY;
 }
 
 static int serial_tx_ready(void) {
@@ -82,5 +85,10 @@ void serial_write_dec(uint32_t value) {
         int digit = 0;
         while (value >= power) { value -= power; digit++; }
         serial_putchar('0' + digit);
+    }
+}
+
+void serial_flush(void) {
+    while (!(inb(SERIAL_COM1 + SERIAL_REG_LINE_STATUS) & SERIAL_STATUS_TX_IDLE)) {
     }
 }

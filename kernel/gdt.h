@@ -17,5 +17,7 @@
 
 void gdt_init(void);
 void gdt_install(void);
+int gdt_is_active(void);
+int gdt_descriptors_valid(void);
 
 #endif
