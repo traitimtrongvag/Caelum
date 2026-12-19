@@ -1,91 +1,12 @@
-Kernel Core
+Diagnostic Kernel Core
 
+kernel/kernel.c owns the deterministic boot sequence and invokes only the
+subsystems required by the v0.1.0 diagnostic run. It does not initialize a
+VGA console, shell, timer, user process, or general-purpose driver set.
 
-VGA TERMINAL DRIVER
+kernel/diagnostics.c is the sole result reporter. All test modules report
+through diagnostics_test_result(), which assigns a stable machine-readable
+PASS or FAIL record and contributes to the final result.
 
-Manages text output at 0xB8000.
-
-State:
-  terminal_row, terminal_column    Current cursor position
-  terminal_color                   Current attribute byte
-  terminal_buffer                  Pointer to VGA memory
-
-Functions:
-  terminal_initialize()            Clear screen, reset state
-  terminal_putchar(char)           Write character, advance cursor
-  terminal_writestring(str)        Write null-terminated string
-  terminal_setcolor(color)         Set attribute for next output
-  terminal_scroll()                Move all lines up one row
-
-
-SCROLLING
-
-When cursor reaches row 25:
-  1. Copy row N+1 to row N for all rows
-  2. Clear bottom row
-  3. Keep cursor on row 24
-
-
-KERNEL INITIALIZATION
-
-Flow in kernel_main():
-
-  terminal_initialize()
-  serial_init()          -- must run before first terminal output; mirrors all output to COM1
-  Display banner
-  gdt_install()
-  idt_install()
-  irq_install()
-  timer_install()
-  keyboard_init()
-  paging_init()          -- must run before heap_init so page tables cover heap region
-  heap_init()
-  task_init()
-  syscall_init()
-  heap_test()            -- run after all subsystems are initialized
-  paging_test()
-  task_test()
-  syscall_test()
-  vfs_demo()
-  rust_memory_init()
-  rust_allocate_page()   -- smoke test
-  rust_print_stats()
-  cpp_driver_init()
-  cpp_driver_test()
-  shell_init()
-  sti + infinite hlt loop
-
-
-SERIAL MIRRORING
-
-terminal_putchar() calls serial_putchar() on every character, so all VGA
-output is duplicated to COM1. serial_init() must be called before the first
-terminal_writestring() or any output will be lost from the serial log.
-
-Access serial output in QEMU:
-  qemu-system-i386 -kernel build/caelum.elf -serial stdio
-
-
-COLOR SCHEME
-
-Different colors identify subsystems:
-  Cyan: Headers
-  Green: C kernel
-  Magenta: Rust subsystem
-  Blue: C++ drivers
-  White: Status messages
-
-
-STRING FUNCTIONS
-
-Basic implementations without libc:
-  strlen, memset, memcpy, strcmp, strcpy
-
-Located in kernel/string.c.
-
-
-LIMITATIONS
-
-- Fixed 80x25 text mode only
-- No scrollback buffer
-- No framebuffer graphics
+Serial output is initialized before the first record. The kernel waits for
+the UART transmitter to drain before signalling QEMU's debug-exit port.

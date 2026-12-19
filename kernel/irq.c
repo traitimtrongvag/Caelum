@@ -22,9 +22,9 @@ extern void irq15(void);
 
 void irq_install(void) {
     pic_remap(0x20, 0x28);
-    /* Unmask all IRQs on both PICs */
-    outb(PIC1_DATA, 0x0);
-    outb(PIC2_DATA, 0x0);
+    /* Keep all lines masked until a subsystem has a handler and enables one. */
+    outb(PIC1_DATA, 0xFF);
+    outb(PIC2_DATA, 0xFF);
     idt_set_gate(32, (uint32_t)irq0, 0x08, 0x8E);
     idt_set_gate(33, (uint32_t)irq1, 0x08, 0x8E);
     idt_set_gate(34, (uint32_t)irq2, 0x08, 0x8E);

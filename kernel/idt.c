@@ -94,3 +94,20 @@ void idt_install(void) {
     idt_set_gate(31, (uint32_t)isr31, 0x08, 0x8E);
 }
 
+int idt_is_active(void) {
+    struct idt_ptr active;
+    __asm__ volatile("sidt %0" : "=m"(active));
+    return active.base == (uint32_t)&idt && active.limit == idtp.limit;
+}
+
+int idt_gate_present(uint16_t num) {
+    uint32_t base;
+    if (num >= IDT_ENTRIES) {
+        return 0;
+    }
+    base = ((uint32_t)idt[num].base_high << 16) | idt[num].base_low;
+    return base != 0
+        && idt[num].selector == 0x08
+        && (idt[num].flags & 0x80U) != 0;
+}
+

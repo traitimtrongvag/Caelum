@@ -8,8 +8,9 @@
 #define PAGE_USER       0x4U
 
 void              paging_init(void);
-void              paging_map_page(uint32_t vaddr, uint32_t paddr, uint32_t flags);
-void              paging_unmap_page(uint32_t vaddr);
+int               paging_is_active(void);
+int               paging_map_page(uint32_t vaddr, uint32_t paddr, uint32_t flags);
+int               paging_unmap_page(uint32_t vaddr);
 uint32_t          paging_get_physical_address(uint32_t vaddr);
 page_directory_t *paging_get_current_directory(void);
 

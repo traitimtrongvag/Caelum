@@ -1,54 +1,25 @@
 cmake_minimum_required(VERSION 3.16)
-project(Caelum ASM C CXX)
+project(Caelum NONE)
 
-set(CMAKE_C_COMPILER gcc)
-set(CMAKE_CXX_COMPILER g++)
-set(CMAKE_ASM_NASM_COMPILER nasm)
+set(CAELUM_PROFILE "generic" CACHE STRING "Kernel profile: generic or i3-4005u")
 
-set(CMAKE_C_FLAGS "-m32 -ffreestanding -nostdlib -fno-pie -fno-stack-protector -Wall")
-set(CMAKE_CXX_FLAGS "-m32 -ffreestanding -nostdlib -fno-pie -fno-stack-protector -fno-exceptions -fno-rtti -Wall")
-
-enable_language(ASM_NASM)
-set(CMAKE_ASM_NASM_OBJECT_FORMAT elf32)
-set(CMAKE_ASM_NASM_FLAGS "-f elf32")
-
-add_custom_command(
-    OUTPUT ${CMAKE_BINARY_DIR}/rust_module/librust_module.a
-    COMMAND cargo build --release --target i686-caelum.json
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/rust_module
-    COMMENT "Building Rust module"
+add_custom_target(kernel
+    COMMAND bash "${CMAKE_SOURCE_DIR}/build.sh" "${CAELUM_PROFILE}"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL
 )
 
-add_custom_target(rust_lib ALL
-    DEPENDS ${CMAKE_BINARY_DIR}/rust_module/librust_module.a
+add_custom_target(runner-tests
+    COMMAND bash "${CMAKE_SOURCE_DIR}/tests/diagnostics-status.sh"
+    COMMAND bash "${CMAKE_SOURCE_DIR}/tests/gdt-validation.sh"
+    COMMAND python3 "${CMAKE_SOURCE_DIR}/tests/runner-regression.py"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL
 )
 
-add_executable(caelum.elf
-    boot/boot.asm
-    kernel/kernel.c kernel/string.c kernel/gdt.c kernel/idt.c kernel/pic.c
-    kernel/timer.c kernel/paging.c kernel/interrupt_handlers.c kernel/irq.c
-    kernel/shell.c kernel/task.c kernel/heap.c kernel/power.c kernel/cursor.c
-    kernel/memory_funcs.c kernel/syscall.c kernel/vfs_test.c kernel/heap_test.c
-    kernel/paging_test.c kernel/task_test.c kernel/syscall_test.c
-    driver/driver.cpp driver/keyboard.c driver/logger.cpp driver/rtc.c
-    driver/speaker.c
-)
-
-target_link_libraries(caelum.elf
-    ${CMAKE_SOURCE_DIR}/rust_module/target/i686-caelum/release/librust_module.a
-    gcc
-)
-
-set_target_properties(caelum.elf PROPERTIES
-    LINK_FLAGS "-m32 -T ${CMAKE_SOURCE_DIR}/kernel/linker.ld -nostdlib -lgcc"
-    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/kernel/linker.ld
-)
-
-add_dependencies(caelum.elf rust_lib)
-
-add_custom_target(run
-    COMMAND qemu-system-i386 -kernel caelum.elf
-    DEPENDS caelum.elf
-    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    COMMENT "Running Caelum in QEMU"
+add_custom_target(diagnostics
+    COMMAND bash "${CMAKE_SOURCE_DIR}/run.sh" "${CAELUM_PROFILE}"
+    DEPENDS kernel runner-tests
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL
 )

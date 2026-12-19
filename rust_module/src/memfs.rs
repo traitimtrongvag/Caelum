@@ -16,7 +16,6 @@ struct MemFile {
     data: [u8; MAX_FILE_SIZE],
     data_len: usize,
 }
-
 impl MemFile {
     fn new(name: &str, file_type: FileType, permissions: FilePermissions) -> Self {
         let mut name_buf = [0u8; MAX_FILENAME];
@@ -71,8 +70,11 @@ impl VfsNode for MemFile {
             return Err(VfsError::PermissionDenied);
         }
 
+        if offset > MAX_FILE_SIZE as u64 {
+            return Err(VfsError::OutOfSpace);
+        }
         let offset = offset as usize;
-        if offset + buf.len() > MAX_FILE_SIZE {
+        if buf.len() > MAX_FILE_SIZE - offset {
             return Err(VfsError::OutOfSpace);
         }
 
@@ -119,6 +121,9 @@ impl VfsDirectory for MemFs {
     }
 
     fn create(&mut self, name: &str, file_type: FileType) -> VfsResult<()> {
+        if name.is_empty() || name.len() > MAX_FILENAME || name.contains('/') {
+            return Err(VfsError::InvalidPath);
+        }
         if self.find_file(name).is_some() {
             return Err(VfsError::AlreadyExists);
         }
@@ -168,12 +173,14 @@ static mut GLOBAL_MEMFS: MemFs = MemFs::new();
 
 #[no_mangle]
 pub extern "C" fn rust_vfs_init() {
-    /* Already initialized at compile time via static mut. */
+    unsafe {
+        GLOBAL_MEMFS = MemFs::new();
+    }
 }
 
 #[no_mangle]
 pub extern "C" fn rust_vfs_create(name_ptr: *const u8, name_len: usize, file_type: u8) -> i32 {
-    if name_ptr.is_null() {
+    if name_ptr.is_null() || name_len == 0 || name_len > MAX_FILENAME {
         return -1;
     }
 
@@ -204,7 +211,11 @@ pub extern "C" fn rust_vfs_write(
     data_ptr: *const u8,
     data_len: usize,
 ) -> i32 {
-    if name_ptr.is_null() || data_ptr.is_null() {
+    if name_ptr.is_null()
+        || data_ptr.is_null()
+        || name_len == 0
+        || name_len > MAX_FILENAME
+        || data_len > MAX_FILE_SIZE {
         return -1;
     }
 
@@ -239,7 +250,12 @@ pub extern "C" fn rust_vfs_read(
     buf_ptr: *mut u8,
     buf_len: usize,
 ) -> i32 {
-    if name_ptr.is_null() || buf_ptr.is_null() {
+    if name_ptr.is_null()
+        || buf_ptr.is_null()
+        || name_len == 0
+        || name_len > MAX_FILENAME
+        || buf_len > MAX_FILE_SIZE
+    {
         return -1;
     }
 
@@ -264,22 +280,5 @@ pub extern "C" fn rust_vfs_read(
             },
             None => -1,
         }
-    }
-}
-
-extern "C" {
-    fn terminal_writestring(s: *const u8);
-    fn terminal_putchar(c: u8);
-}
-
-/// Print every filename in the filesystem, one per line, to the terminal.
-/// Called from the shell `ls` / `vfs ls` command.
-#[no_mangle]
-pub extern "C" fn rust_vfs_list() {
-    unsafe {
-        let _ = GLOBAL_MEMFS.list(|name| {
-            terminal_writestring(name.as_ptr());
-            terminal_putchar(b'\n');
-        });
     }
 }

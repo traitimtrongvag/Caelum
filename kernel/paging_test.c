@@ -1,60 +1,43 @@
 #include "paging.h"
-#include "terminal.h"
-
-static int tests_passed = 0;
-static int tests_failed = 0;
-
-static void report(const char* name, int passed) {
-    if (passed) {
-        terminal_writestring("[PASS] ");
-        tests_passed++;
-    } else {
-        terminal_writestring("[FAIL] ");
-        tests_failed++;
-    }
-    terminal_writestring(name);
-    terminal_writestring("\n");
-}
+#include "diagnostics.h"
 
 void paging_test(void) {
-    terminal_writestring("\nPaging Test\n-----------\n");
-    tests_passed = 0;
-    tests_failed = 0;
-
     page_directory_t* dir = paging_get_current_directory();
-    report("current directory is non-null", dir != (void*)0);
+    diagnostics_test_result("mem.paging.directory_active", dir != 0, 1);
 
-    uint32_t vaddr = 0x00400000;
-    uint32_t paddr = 0x00200000;
-
-    paging_map_page(vaddr, paddr, PAGE_PRESENT | PAGE_WRITE);
+    uint32_t vaddr = 0x02000000;
+    uint32_t paddr = 0x01000000;
+    int map_result = paging_map_page(vaddr, paddr, PAGE_PRESENT | PAGE_WRITE);
     uint32_t resolved = paging_get_physical_address(vaddr);
-    report("mapped page resolves to correct physical address", resolved == paddr);
-
-    paging_unmap_page(vaddr);
+    diagnostics_test_result(
+        "mem.paging.map_translation",
+        map_result == 0 && resolved == paddr,
+        1
+    );
+    if (map_result == 0 && resolved == paddr) {
+        volatile uint32_t* mapped = (volatile uint32_t*)vaddr;
+        uint32_t saved = *mapped;
+        *mapped = 0xCA31A55AU;
+        diagnostics_test_result("mem.paging.mapped_read_write", *mapped == 0xCA31A55AU, 1);
+        *mapped = saved;
+    } else {
+        diagnostics_test_result("mem.paging.mapped_read_write", 0, 1);
+    }
+    diagnostics_test_result(
+        "mem.paging.offset_preserved",
+        paging_get_physical_address(vaddr + 0x123U) == paddr + 0x123U,
+        1
+    );
+    diagnostics_test_result(
+        "mem.paging.unaligned_map_rejected",
+        paging_map_page(vaddr + 1U, paddr, PAGE_PRESENT | PAGE_WRITE) != 0,
+        1
+    );
+    diagnostics_test_result("mem.paging.unmap", paging_unmap_page(vaddr) == 0, 1);
     uint32_t after_unmap = paging_get_physical_address(vaddr);
-    report("unmapped page resolves to 0", after_unmap == 0);
+    diagnostics_test_result("mem.paging.unmapped_absent", after_unmap == 0, 1);
 
     uint32_t unmapped_vaddr = 0x80000000;
     uint32_t result = paging_get_physical_address(unmapped_vaddr);
-    report("unmapped high address returns 0", result == 0);
-
-    uint32_t vaddr2 = 0x00401000;
-    paging_map_page(vaddr2, paddr + 0x1000, PAGE_PRESENT);
-    uint32_t resolved2 = paging_get_physical_address(vaddr2);
-    report("second distinct page maps independently", resolved2 == paddr + 0x1000);
-    paging_unmap_page(vaddr2);
-
-    terminal_writestring("Results: ");
-    char buf[8];
-    int v = tests_passed;
-    buf[0] = '0' + v / 10;
-    buf[1] = '0' + v % 10;
-    buf[2] = '/';
-    int t = tests_passed + tests_failed;
-    buf[3] = '0' + t / 10;
-    buf[4] = '0' + t % 10;
-    buf[5] = '\n';
-    buf[6] = '\0';
-    terminal_writestring(buf);
+    diagnostics_test_result("mem.paging.unmapped_high_absent", result == 0, 1);
 }
